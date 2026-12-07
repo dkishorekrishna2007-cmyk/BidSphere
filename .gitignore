@@ -1,0 +1,14 @@
+/build/
+/build-cmake/
+*.db
+*.db-shm
+*.db-wal
+*.exe
+*.o
+*.a
+*.out
+test_users_compat.txt
+test_legacy_users.txt
+test_bidsphere_persist.db*
+test_bidsphere_atomicity.db*
+/build-wsl/

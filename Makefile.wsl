@@ -1,0 +1,64 @@
+CXX ?= g++
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic -O2 -I.
+LDLIBS := -lsqlite3 -lcrypto -pthread
+BUILD_DIR := build-wsl
+
+CORE_SRCS := \
+    database/PasswordHasher.cpp \
+    database/DatabaseManager.cpp \
+    models/Money.cpp \
+    models/AuditBuffer.cpp \
+    models/User.cpp \
+    models/Bid.cpp \
+    models/BidHistory.cpp \
+    models/Auction.cpp \
+    models/AuctionCatalog.cpp \
+    models/AuctionAuditor.cpp \
+    managers/UserManager.cpp \
+    managers/AuctionManager.cpp
+
+CORE_OBJS := $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(CORE_SRCS))
+QT_PKG := $(shell if pkg-config --exists Qt6Widgets 2>/dev/null; then echo Qt6Widgets; elif pkg-config --exists Qt5Widgets 2>/dev/null; then echo Qt5Widgets; fi)
+QT_CFLAGS := $(shell test -n "$(QT_PKG)" && pkg-config --cflags $(QT_PKG) 2>/dev/null)
+QT_LIBS := $(shell test -n "$(QT_PKG)" && pkg-config --libs $(QT_PKG) 2>/dev/null)
+
+.PHONY: all test clean cli gui run-gui
+
+all: $(BUILD_DIR)/test_user $(BUILD_DIR)/test_bidsphere $(BUILD_DIR)/bidsphere_cli
+ifneq ($(strip $(QT_PKG)),)
+all: $(BUILD_DIR)/bidsphere_gui
+endif
+
+cli: $(BUILD_DIR)/bidsphere_cli
+
+gui: $(BUILD_DIR)/bidsphere_gui
+
+$(BUILD_DIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/bidsphere_cli: src/main_cli.cpp $(CORE_OBJS)
+	$(CXX) $(CXXFLAGS) $< $(CORE_OBJS) $(LDLIBS) -o $@
+
+$(BUILD_DIR)/bidsphere_gui: gui/QtApp.cpp $(CORE_OBJS)
+ifeq ($(strip $(QT_PKG)),)
+	@echo "Qt Widgets development package not found. Install it with: sudo apt install qtbase5-dev"; exit 1
+else
+	$(CXX) $(CXXFLAGS) -fPIC $(QT_CFLAGS) $< $(CORE_OBJS) $(LDLIBS) $(QT_LIBS) -o $@
+endif
+
+$(BUILD_DIR)/test_user: tests/test_user.cpp $(CORE_OBJS)
+	$(CXX) $(CXXFLAGS) $< $(CORE_OBJS) $(LDLIBS) -o $@
+
+$(BUILD_DIR)/test_bidsphere: tests/test_bidsphere.cpp $(CORE_OBJS)
+	$(CXX) $(CXXFLAGS) $< $(CORE_OBJS) $(LDLIBS) -o $@
+
+test: $(BUILD_DIR)/test_user $(BUILD_DIR)/test_bidsphere
+	./$(BUILD_DIR)/test_user
+	./$(BUILD_DIR)/test_bidsphere
+
+run-gui: gui
+	./$(BUILD_DIR)/bidsphere_gui
+
+clean:
+	rm -rf $(BUILD_DIR)
