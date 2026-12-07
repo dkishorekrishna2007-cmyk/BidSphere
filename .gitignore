@@ -12,3 +12,30 @@ test_legacy_users.txt
 test_bidsphere_persist.db*
 test_bidsphere_atomicity.db*
 /build-wsl/
+
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+
+# Compiled files
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+
+# Secrets and IDE files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
